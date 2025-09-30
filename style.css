@@ -471,7 +471,7 @@ body {
     flex: 1;
     display: flex;
     flex-direction: column;
-    background: linear-gradient(135deg, #e3f2fd, #f3e5f5); /* Новый градиентный фон чата */
+    background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
     position: relative;
     overflow: hidden;
 }
@@ -1248,6 +1248,7 @@ button:not(:disabled) {
 .chat-item, .action-btn, .icon-btn, .send-btn, .auth-btn, .btn-primary, .btn-secondary, .upload-btn, .close-btn, .auth-tab {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
+
 /* Адаптивные стили для мобильных устройств */
 @media (max-width: 1200px) {
     .app-container {
@@ -1641,6 +1642,7 @@ button:not(:disabled) {
         padding-bottom: 120px;
     }
 }
+
 /* Улучшения для мобильных браузеров */
 html {
     -webkit-text-size-adjust: 100%;

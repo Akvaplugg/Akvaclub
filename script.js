@@ -5,6 +5,7 @@ let messages = JSON.parse(localStorage.getItem('aquaMessages')) || {};
 let currentChat = null;
 let groups = JSON.parse(localStorage.getItem('aquaGroups')) || {};
 let currentGroup = null;
+let selectedUsers = new Set();
 
 // Инициализация приложения
 document.addEventListener('DOMContentLoaded', function() {
@@ -53,24 +54,18 @@ function createTestUsers() {
 function setupEventListeners() {
     console.log('🔧 Настройка обработчиков событий...');
     
-    // ПРОСТАЯ ПРОВЕРКА КНОПОК
+    // Аутентификация
     const loginButton = document.getElementById('loginButton');
     const registerButton = document.getElementById('registerButton');
     
-    console.log('🔍 Поиск кнопок:', {
-        loginButton: !!loginButton,
-        registerButton: !!registerButton
-    });
-    
-    // Аутентификация - ПРОСТОЙ СПОСОБ
     if (loginButton) {
-        loginButton.onclick = handleLogin;
-        console.log('✅ Обработчик входа установлен через onclick');
+        loginButton.addEventListener('click', handleLogin);
+        console.log('✅ Обработчик входа установлен');
     }
     
     if (registerButton) {
-        registerButton.onclick = handleRegister;
-        console.log('✅ Обработчик регистрации установлен через onclick');
+        registerButton.addEventListener('click', handleRegister);
+        console.log('✅ Обработчик регистрации установлен');
     }
     
     // Переключение вкладок
@@ -121,13 +116,18 @@ function setupEventListeners() {
                 sendMessage();
             }
         });
+        
+        // Авто-ресайз текстового поля
+        messageInput.addEventListener('input', function() {
+            autoResizeTextarea(this);
+        });
     }
     if (newChatBtn) newChatBtn.addEventListener('click', openSearchModal);
     if (searchUsers) searchUsers.addEventListener('input', filterContacts);
     
     // Профиль и настройки
     const editProfileBtn = document.getElementById('editProfileBtn');
-    const closeProfileModal = document.getElementById('closeProfileModal');
+    const closeProfileModalBtn = document.getElementById('closeProfileModal');
     const uploadAvatarBtn = document.getElementById('uploadAvatarBtn');
     const avatarUpload = document.getElementById('avatarUpload');
     const saveProfileBtn = document.getElementById('saveProfileBtn');
@@ -135,7 +135,7 @@ function setupEventListeners() {
     const profileModal = document.getElementById('profileModal');
     
     if (editProfileBtn) editProfileBtn.addEventListener('click', openProfileModal);
-    if (closeProfileModal) closeProfileModal.addEventListener('click', closeProfileModal);
+    if (closeProfileModalBtn) closeProfileModalBtn.addEventListener('click', closeProfileModal);
     if (uploadAvatarBtn) uploadAvatarBtn.addEventListener('click', () => {
         console.log('📸 Нажата кнопка загрузки аватара');
         if (avatarUpload) avatarUpload.click();
@@ -154,9 +154,9 @@ function setupEventListeners() {
     // Групповые чаты
     const createGroupBtn = document.getElementById('createGroupBtn');
     const cancelCreateGroup = document.getElementById('cancelCreateGroup');
-    const closeCreateGroupModal = document.getElementById('closeCreateGroupModal');
+    const closeCreateGroupModalBtn = document.getElementById('closeCreateGroupModal');
     const groupUserSearch = document.getElementById('groupUserSearch');
-    const closeGroupSettingsModal = document.getElementById('closeGroupSettingsModal');
+    const closeGroupSettingsModalBtn = document.getElementById('closeGroupSettingsModal');
     const saveGroupSettingsBtn = document.getElementById('saveGroupSettingsBtn');
     const leaveGroupBtn = document.getElementById('leaveGroupBtn');
     const deleteGroupBtn = document.getElementById('deleteGroupBtn');
@@ -164,9 +164,9 @@ function setupEventListeners() {
     
     if (createGroupBtn) createGroupBtn.addEventListener('click', createGroup);
     if (cancelCreateGroup) cancelCreateGroup.addEventListener('click', closeCreateGroupModal);
-    if (closeCreateGroupModal) closeCreateGroupModal.addEventListener('click', closeCreateGroupModal);
+    if (closeCreateGroupModalBtn) closeCreateGroupModalBtn.addEventListener('click', closeCreateGroupModal);
     if (groupUserSearch) groupUserSearch.addEventListener('input', filterGroupUsers);
-    if (closeGroupSettingsModal) closeGroupSettingsModal.addEventListener('click', closeGroupSettingsModal);
+    if (closeGroupSettingsModalBtn) closeGroupSettingsModalBtn.addEventListener('click', closeGroupSettingsModal);
     if (saveGroupSettingsBtn) saveGroupSettingsBtn.addEventListener('click', saveGroupSettings);
     if (leaveGroupBtn) leaveGroupBtn.addEventListener('click', leaveGroup);
     if (deleteGroupBtn) deleteGroupBtn.addEventListener('click', deleteGroup);
@@ -188,7 +188,139 @@ function setupEventListeners() {
         });
     }
     
+    // Мобильные события
+    setupMobileEvents();
+    
     console.log('✅ Все обработчики настроены');
+    
+    // Вызов первоначальной настройки layout
+    setTimeout(adjustLayout, 100);
+}
+
+function setupMobileEvents() {
+    const mobileChatsBtn = document.getElementById('mobileChatsBtn');
+    const mobileContactsBtn = document.getElementById('mobileContactsBtn');
+    const mobileProfileBtn = document.getElementById('mobileProfileBtn');
+    
+    if (mobileChatsBtn) {
+        mobileChatsBtn.addEventListener('click', toggleSidebar);
+    }
+    
+    if (mobileContactsBtn) {
+        mobileContactsBtn.addEventListener('click', function() {
+            const searchInput = document.getElementById('searchUsers');
+            if (searchInput) {
+                searchInput.focus();
+            }
+            toggleSidebar();
+        });
+    }
+    
+    if (mobileProfileBtn) {
+        mobileProfileBtn.addEventListener('click', function() {
+            openProfileModal();
+            toggleSidebar();
+        });
+    }
+    
+    // Закрытие сайдбара при клике на чат на мобильных устройствах
+    document.addEventListener('click', function(e) {
+        if (window.innerWidth <= 768) {
+            const chatItem = e.target.closest('.chat-item');
+            if (chatItem && !e.target.closest('.group-actions')) {
+                setTimeout(toggleSidebar, 300);
+            }
+        }
+    });
+    
+    // Обработка изменения ориентации
+    window.addEventListener('orientationchange', function() {
+        setTimeout(adjustLayout, 300);
+    });
+    
+    // Обработка изменения размера окна
+    window.addEventListener('resize', debounce(adjustLayout, 250));
+}
+
+function toggleSidebar() {
+    const sidebar = document.querySelector('.sidebar');
+    const isMobile = window.innerWidth <= 768;
+    
+    if (isMobile) {
+        sidebar.classList.toggle('active');
+        
+        // Добавляем/убираем оверлей
+        if (sidebar.classList.contains('active')) {
+            createOverlay();
+        } else {
+            removeOverlay();
+        }
+    }
+}
+
+function createOverlay() {
+    const overlay = document.createElement('div');
+    overlay.className = 'sidebar-overlay';
+    overlay.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 999;
+        backdrop-filter: blur(2px);
+    `;
+    overlay.addEventListener('click', toggleSidebar);
+    document.body.appendChild(overlay);
+}
+
+function removeOverlay() {
+    const overlay = document.querySelector('.sidebar-overlay');
+    if (overlay) {
+        overlay.remove();
+    }
+}
+
+function adjustLayout() {
+    const isMobile = window.innerWidth <= 768;
+    const sidebar = document.querySelector('.sidebar');
+    const mobileNav = document.querySelector('.mobile-nav');
+    
+    if (isMobile) {
+        // Мобильный режим
+        if (mobileNav) mobileNav.style.display = 'flex';
+        sidebar.classList.remove('active');
+        removeOverlay();
+    } else {
+        // Десктопный режим
+        if (mobileNav) mobileNav.style.display = 'none';
+        if (sidebar) sidebar.style.transform = 'none';
+        removeOverlay();
+    }
+    
+    // Пересчитываем высоту текстового поля
+    autoResizeTextarea(document.getElementById('messageInput'));
+}
+
+function autoResizeTextarea(textarea) {
+    if (!textarea) return;
+    
+    textarea.style.height = 'auto';
+    textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+}
+
+// Вспомогательная функция для debounce
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
 }
 
 function switchAuthTab(tab) {
@@ -329,27 +461,39 @@ function handleRegister() {
 }
 
 function clearRegisterForm() {
-    document.getElementById('registerUsername').value = '';
-    document.getElementById('registerEmail').value = '';
-    document.getElementById('registerPassword').value = '';
-    document.getElementById('confirmPassword').value = '';
+    const registerUsername = document.getElementById('registerUsername');
+    const registerEmail = document.getElementById('registerEmail');
+    const registerPassword = document.getElementById('registerPassword');
+    const confirmPassword = document.getElementById('confirmPassword');
+    
+    if (registerUsername) registerUsername.value = '';
+    if (registerEmail) registerEmail.value = '';
+    if (registerPassword) registerPassword.value = '';
+    if (confirmPassword) confirmPassword.value = '';
 }
 
 function showApp() {
     console.log('🖥️ Показ основного приложения...');
-    document.getElementById('authScreen').style.display = 'none';
-    document.getElementById('app').style.display = 'flex';
+    const authScreen = document.getElementById('authScreen');
+    const app = document.getElementById('app');
+    
+    if (authScreen) authScreen.style.display = 'none';
+    if (app) app.style.display = 'flex';
     
     updateUserInfo();
     loadContacts();
+    adjustLayout();
 }
 
 function updateUserInfo() {
     if (currentUser && users[currentUser]) {
         const user = users[currentUser];
         
-        document.getElementById('sidebarUsername').textContent = user.username;
-        document.getElementById('sidebarStatus').textContent = user.status || '🌊 Онлайн';
+        const sidebarUsername = document.getElementById('sidebarUsername');
+        const sidebarStatus = document.getElementById('sidebarStatus');
+        
+        if (sidebarUsername) sidebarUsername.textContent = user.username;
+        if (sidebarStatus) sidebarStatus.textContent = user.status || '🌊 Онлайн';
         
         // Обновляем аватар
         updateUserAvatar(user.avatar);
@@ -430,7 +574,7 @@ function loadContacts() {
     // Показываем группы, где пользователь является участником
     for (const groupId in groups) {
         const group = groups[groupId];
-        if (group.members.includes(currentUser)) {
+        if (group.members && group.members.includes(currentUser)) {
             const chatItem = document.createElement('div');
             chatItem.className = 'chat-item group-chat';
             chatItem.innerHTML = `
@@ -491,14 +635,21 @@ function startChat(username) {
     console.log('💬 Начало чата с:', username);
     currentChat = username;
     currentGroup = null;
-    document.getElementById('chatPartnerName').textContent = username;
-    document.getElementById('partnerStatus').textContent = users[username].status;
     
+    const chatPartnerName = document.getElementById('chatPartnerName');
+    const partnerStatus = document.getElementById('partnerStatus');
     const messageInput = document.getElementById('messageInput');
     const sendButton = document.getElementById('sendButton');
-    messageInput.disabled = false;
-    sendButton.disabled = false;
-    messageInput.placeholder = `Напишите сообщение для ${username}...`;
+    
+    if (chatPartnerName) chatPartnerName.textContent = username;
+    if (partnerStatus) partnerStatus.textContent = users[username].status;
+    
+    if (messageInput) {
+        messageInput.disabled = false;
+        messageInput.placeholder = `Напишите сообщение для ${username}...`;
+    }
+    
+    if (sendButton) sendButton.disabled = false;
     
     loadMessages(username);
 }
@@ -509,14 +660,20 @@ function startGroupChat(groupId) {
     currentGroup = groupId;
     
     const group = groups[groupId];
-    document.getElementById('chatPartnerName').textContent = group.name + ' (Группа)';
-    document.getElementById('partnerStatus').textContent = `${group.members.length} участников`;
-    
+    const chatPartnerName = document.getElementById('chatPartnerName');
+    const partnerStatus = document.getElementById('partnerStatus');
     const messageInput = document.getElementById('messageInput');
     const sendButton = document.getElementById('sendButton');
-    messageInput.disabled = false;
-    sendButton.disabled = false;
-    messageInput.placeholder = `Напишите сообщение в ${group.name}...`;
+    
+    if (chatPartnerName) chatPartnerName.textContent = group.name + ' (Группа)';
+    if (partnerStatus) partnerStatus.textContent = `${group.members.length} участников`;
+    
+    if (messageInput) {
+        messageInput.disabled = false;
+        messageInput.placeholder = `Напишите сообщение в ${group.name}...`;
+    }
+    
+    if (sendButton) sendButton.disabled = false;
     
     loadGroupMessages(groupId);
 }
@@ -589,7 +746,7 @@ function sendMessage() {
     }
     
     const messageInput = document.getElementById('messageInput');
-    const text = messageInput.value.trim();
+    const text = messageInput ? messageInput.value.trim() : '';
     
     if (!text) {
         console.log('❌ Пустое сообщение');
@@ -623,10 +780,20 @@ function sendMessage() {
         displayMessage(text, true, timestamp);
     }
     
-    messageInput.value = '';
+    if (messageInput) {
+        messageInput.value = '';
+        autoResizeTextarea(messageInput);
+    }
     
     const chatMessages = document.getElementById('chatMessages');
-    chatMessages.scrollTop = chatMessages.scrollHeight;
+    if (chatMessages) {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    // На мобильных устройствах скрываем клавиатуру после отправки
+    if (window.innerWidth <= 768) {
+        if (messageInput) messageInput.blur();
+    }
 }
 
 function displayMessage(text, isSent, timestamp) {
@@ -680,7 +847,10 @@ function displayGroupMessage(text, sender, timestamp, isSent) {
 }
 
 function filterContacts() {
-    const searchTerm = document.getElementById('searchUsers').value.toLowerCase();
+    const searchInput = document.getElementById('searchUsers');
+    if (!searchInput) return;
+    
+    const searchTerm = searchInput.value.toLowerCase();
     const chatItems = document.querySelectorAll('.chat-item');
     
     let visibleCount = 0;
@@ -699,7 +869,6 @@ function openSearchModal() {
     const action = prompt('Выберите действие:\n1 - Найти пользователя\n2 - Создать группу');
     
     if (action === '1') {
-        // Существующий код поиска пользователя
         const searchTerm = prompt('Введите имя пользователя для поиска:');
         if (searchTerm) {
             let foundUser = null;
@@ -724,20 +893,38 @@ function openSearchModal() {
 }
 
 // Функции для групповых чатов
-let selectedUsers = new Set();
-
 function openCreateGroupModal() {
     console.log('👥 Открытие создания группы...');
-    document.getElementById('createGroupModal').style.display = 'block';
-    document.getElementById('groupName').value = '';
+    const modal = document.getElementById('createGroupModal');
+    if (modal) {
+        modal.style.display = 'block';
+    }
+    
+    const groupName = document.getElementById('groupName');
+    if (groupName) {
+        groupName.value = '';
+    }
+    
     selectedUsers.clear();
-    document.getElementById('selectedUsersList').innerHTML = '';
-    document.getElementById('selectedUsers').style.display = 'none';
+    
+    const selectedUsersList = document.getElementById('selectedUsersList');
+    if (selectedUsersList) {
+        selectedUsersList.innerHTML = '';
+    }
+    
+    const selectedUsersContainer = document.getElementById('selectedUsers');
+    if (selectedUsersContainer) {
+        selectedUsersContainer.style.display = 'none';
+    }
+    
     loadAvailableUsers();
 }
 
 function closeCreateGroupModal() {
-    document.getElementById('createGroupModal').style.display = 'none';
+    const modal = document.getElementById('createGroupModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
 }
 
 function loadAvailableUsers() {
@@ -780,7 +967,10 @@ function loadAvailableUsers() {
 }
 
 function filterGroupUsers() {
-    const searchTerm = document.getElementById('groupUserSearch').value.toLowerCase();
+    const searchInput = document.getElementById('groupUserSearch');
+    if (!searchInput) return;
+    
+    const searchTerm = searchInput.value.toLowerCase();
     const userItems = document.querySelectorAll('#groupUsersList .user-select-item');
     
     userItems.forEach(item => {
@@ -814,11 +1004,17 @@ function updateSelectedUsersList() {
     selectedList.innerHTML = '';
     
     if (selectedUsers.size === 0) {
-        document.getElementById('selectedUsers').style.display = 'none';
+        const selectedUsersContainer = document.getElementById('selectedUsers');
+        if (selectedUsersContainer) {
+            selectedUsersContainer.style.display = 'none';
+        }
         return;
     }
     
-    document.getElementById('selectedUsers').style.display = 'block';
+    const selectedUsersContainer = document.getElementById('selectedUsers');
+    if (selectedUsersContainer) {
+        selectedUsersContainer.style.display = 'block';
+    }
     
     selectedUsers.forEach(username => {
         const userItem = document.createElement('div');
@@ -843,7 +1039,10 @@ function updateSelectedUsersList() {
 }
 
 function createGroup() {
-    const groupName = document.getElementById('groupName').value.trim();
+    const groupNameInput = document.getElementById('groupName');
+    if (!groupNameInput) return;
+    
+    const groupName = groupNameInput.value.trim();
     
     if (!groupName) {
         showError(null, 'Введите название группы');
@@ -884,18 +1083,27 @@ function openGroupSettingsModal(groupId) {
     const group = groups[groupId];
     if (!group) return;
     
-    document.getElementById('editGroupName').value = group.name;
-    document.getElementById('groupSettingsModal').style.display = 'block';
+    const editGroupName = document.getElementById('editGroupName');
+    if (editGroupName) {
+        editGroupName.value = group.name;
+    }
     
-    // Сохраняем ID текущей группы
-    document.getElementById('groupSettingsModal').dataset.groupId = groupId;
+    const modal = document.getElementById('groupSettingsModal');
+    if (modal) {
+        modal.style.display = 'block';
+        // Сохраняем ID текущей группы
+        modal.dataset.groupId = groupId;
+    }
     
     loadGroupMembers(groupId);
     loadAvailableUsersForAdding(groupId);
 }
 
 function closeGroupSettingsModal() {
-    document.getElementById('groupSettingsModal').style.display = 'none';
+    const modal = document.getElementById('groupSettingsModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
 }
 
 function loadGroupMembers(groupId) {
@@ -970,7 +1178,10 @@ function loadAvailableUsersForAdding(groupId) {
 }
 
 function filterAddUsers() {
-    const searchTerm = document.getElementById('addUserSearch').value.toLowerCase();
+    const searchInput = document.getElementById('addUserSearch');
+    if (!searchInput) return;
+    
+    const searchTerm = searchInput.value.toLowerCase();
     const userItems = document.querySelectorAll('#addUsersList .user-select-item');
     
     userItems.forEach(item => {
@@ -1031,8 +1242,14 @@ function removeMemberFromGroup(groupId, username) {
 }
 
 function saveGroupSettings() {
-    const groupId = document.getElementById('groupSettingsModal').dataset.groupId;
-    const groupName = document.getElementById('editGroupName').value.trim();
+    const modal = document.getElementById('groupSettingsModal');
+    if (!modal) return;
+    
+    const groupId = modal.dataset.groupId;
+    const groupNameInput = document.getElementById('editGroupName');
+    if (!groupNameInput) return;
+    
+    const groupName = groupNameInput.value.trim();
     
     if (!groupName) {
         showError(null, 'Введите название группы');
@@ -1050,14 +1267,20 @@ function saveGroupSettings() {
     
     // Обновляем заголовок чата если эта группа активна
     if (currentGroup === groupId) {
-        document.getElementById('chatPartnerName').textContent = groupName + ' (Группа)';
+        const chatPartnerName = document.getElementById('chatPartnerName');
+        if (chatPartnerName) {
+            chatPartnerName.textContent = groupName + ' (Группа)';
+        }
     }
     
     showSuccess('Настройки группы сохранены!');
 }
 
 function leaveGroup() {
-    const groupId = document.getElementById('groupSettingsModal').dataset.groupId;
+    const modal = document.getElementById('groupSettingsModal');
+    if (!modal) return;
+    
+    const groupId = modal.dataset.groupId;
     const group = groups[groupId];
     
     if (!group) return;
@@ -1080,17 +1303,25 @@ function leaveGroup() {
         // Если мы были в этом чате, переключаем на welcome screen
         if (currentGroup === groupId) {
             currentGroup = null;
-            document.getElementById('chatPartnerName').textContent = 'Aqua Messenger Pro';
-            document.getElementById('partnerStatus').textContent = 'Выберите чат для начала общения';
-            document.getElementById('messageInput').disabled = true;
-            document.getElementById('sendButton').disabled = true;
-            document.getElementById('chatMessages').innerHTML = `
-                <div class="welcome-screen">
-                    <div class="welcome-icon">🌊</div>
-                    <h2>Добро пожаловать в Aqua Messenger Pro!</h2>
-                    <p>Начните общение, выбрав чат из списка слева</p>
-                </div>
-            `;
+            const chatPartnerName = document.getElementById('chatPartnerName');
+            const partnerStatus = document.getElementById('partnerStatus');
+            const messageInput = document.getElementById('messageInput');
+            const sendButton = document.getElementById('sendButton');
+            const chatMessages = document.getElementById('chatMessages');
+            
+            if (chatPartnerName) chatPartnerName.textContent = 'Aqua Messenger Pro';
+            if (partnerStatus) partnerStatus.textContent = 'Выберите чат для начала общения';
+            if (messageInput) messageInput.disabled = true;
+            if (sendButton) sendButton.disabled = true;
+            if (chatMessages) {
+                chatMessages.innerHTML = `
+                    <div class="welcome-screen">
+                        <div class="welcome-icon">🌊</div>
+                        <h2>Добро пожаловать в Aqua Messenger Pro!</h2>
+                        <p>Начните общение, выбрав чат из списка слева</p>
+                    </div>
+                `;
+            }
         }
         
         showSuccess(`Вы покинули группу "${group.name}"`);
@@ -1098,7 +1329,10 @@ function leaveGroup() {
 }
 
 function deleteGroup() {
-    const groupId = document.getElementById('groupSettingsModal').dataset.groupId;
+    const modal = document.getElementById('groupSettingsModal');
+    if (!modal) return;
+    
+    const groupId = modal.dataset.groupId;
     const group = groups[groupId];
     
     if (!group || group.creator !== currentUser) {
@@ -1119,17 +1353,25 @@ function deleteGroup() {
         // Если мы были в этом чате, переключаем на welcome screen
         if (currentGroup === groupId) {
             currentGroup = null;
-            document.getElementById('chatPartnerName').textContent = 'Aqua Messenger Pro';
-            document.getElementById('partnerStatus').textContent = 'Выберите чат для начала общения';
-            document.getElementById('messageInput').disabled = true;
-            document.getElementById('sendButton').disabled = true;
-            document.getElementById('chatMessages').innerHTML = `
-                <div class="welcome-screen">
-                    <div class="welcome-icon">🌊</div>
-                    <h2>Добро пожаловать в Aqua Messenger Pro!</h2>
-                    <p>Начните общение, выбрав чат из списка слева</p>
-                </div>
-            `;
+            const chatPartnerName = document.getElementById('chatPartnerName');
+            const partnerStatus = document.getElementById('partnerStatus');
+            const messageInput = document.getElementById('messageInput');
+            const sendButton = document.getElementById('sendButton');
+            const chatMessages = document.getElementById('chatMessages');
+            
+            if (chatPartnerName) chatPartnerName.textContent = 'Aqua Messenger Pro';
+            if (partnerStatus) partnerStatus.textContent = 'Выберите чат для начала общения';
+            if (messageInput) messageInput.disabled = true;
+            if (sendButton) sendButton.disabled = true;
+            if (chatMessages) {
+                chatMessages.innerHTML = `
+                    <div class="welcome-screen">
+                        <div class="welcome-icon">🌊</div>
+                        <h2>Добро пожаловать в Aqua Messenger Pro!</h2>
+                        <p>Начните общение, выбрав чат из списка слева</p>
+                    </div>
+                `;
+            }
         }
         
         showSuccess(`Группа "${group.name}" удалена`);
@@ -1145,27 +1387,50 @@ function openProfileModal() {
     if (!user) return;
     
     // Заполняем форму данными пользователя
-    document.getElementById('profileUsername').value = user.username;
-    document.getElementById('profileEmail').value = user.email || '';
-    document.getElementById('profileStatus').value = user.status || '🌊 Онлайн';
-    document.getElementById('profileBio').value = user.bio || '';
+    const profileUsername = document.getElementById('profileUsername');
+    const profileEmail = document.getElementById('profileEmail');
+    const profileStatus = document.getElementById('profileStatus');
+    const profileBio = document.getElementById('profileBio');
+    
+    if (profileUsername) profileUsername.value = user.username;
+    if (profileEmail) profileEmail.value = user.email || '';
+    if (profileStatus) profileStatus.value = user.status || '🌊 Онлайн';
+    if (profileBio) profileBio.value = user.bio || '';
     
     // Устанавливаем аватар
     if (user.avatar) {
-        document.getElementById('profileAvatarPreview').src = user.avatar;
-        document.getElementById('profileAvatarPreview').style.display = 'block';
-        document.getElementById('profileAvatarPlaceholder').style.display = 'none';
+        const profileAvatarPreview = document.getElementById('profileAvatarPreview');
+        const profileAvatarPlaceholder = document.getElementById('profileAvatarPlaceholder');
+        
+        if (profileAvatarPreview) {
+            profileAvatarPreview.src = user.avatar;
+            profileAvatarPreview.style.display = 'block';
+        }
+        if (profileAvatarPlaceholder) {
+            profileAvatarPlaceholder.style.display = 'none';
+        }
     } else {
-        document.getElementById('profileAvatarPreview').style.display = 'none';
-        document.getElementById('profileAvatarPlaceholder').style.display = 'flex';
-        document.getElementById('profileAvatarPlaceholder').textContent = user.username.charAt(0).toUpperCase();
+        const profileAvatarPreview = document.getElementById('profileAvatarPreview');
+        const profileAvatarPlaceholder = document.getElementById('profileAvatarPlaceholder');
+        
+        if (profileAvatarPreview) profileAvatarPreview.style.display = 'none';
+        if (profileAvatarPlaceholder) {
+            profileAvatarPlaceholder.style.display = 'flex';
+            profileAvatarPlaceholder.textContent = user.username.charAt(0).toUpperCase();
+        }
     }
     
-    document.getElementById('profileModal').style.display = 'block';
+    const modal = document.getElementById('profileModal');
+    if (modal) {
+        modal.style.display = 'block';
+    }
 }
 
 function closeProfileModal() {
-    document.getElementById('profileModal').style.display = 'none';
+    const modal = document.getElementById('profileModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
 }
 
 function handleAvatarUpload(event) {
@@ -1279,9 +1544,15 @@ function handleAvatarUpload(event) {
 function saveProfile() {
     if (!currentUser) return;
     
-    const email = document.getElementById('profileEmail').value.trim();
-    const status = document.getElementById('profileStatus').value.trim();
-    const bio = document.getElementById('profileBio').value.trim();
+    const profileEmail = document.getElementById('profileEmail');
+    const profileStatus = document.getElementById('profileStatus');
+    const profileBio = document.getElementById('profileBio');
+    
+    if (!profileEmail || !profileStatus || !profileBio) return;
+    
+    const email = profileEmail.value.trim();
+    const status = profileStatus.value.trim();
+    const bio = profileBio.value.trim();
     
     // Валидация
     if (!email) {
@@ -1318,8 +1589,11 @@ function handleLogout() {
         localStorage.removeItem('currentUser');
         
         // Сбрасываем интерфейс
-        document.getElementById('app').style.display = 'none';
-        document.getElementById('authScreen').style.display = 'flex';
+        const app = document.getElementById('app');
+        const authScreen = document.getElementById('authScreen');
+        
+        if (app) app.style.display = 'none';
+        if (authScreen) authScreen.style.display = 'flex';
         
         // Очищаем формы
         clearAuthForms();
@@ -1330,12 +1604,19 @@ function handleLogout() {
 }
 
 function clearAuthForms() {
-    document.getElementById('loginUsername').value = '';
-    document.getElementById('loginPassword').value = '';
-    document.getElementById('registerUsername').value = '';
-    document.getElementById('registerEmail').value = '';
-    document.getElementById('registerPassword').value = '';
-    document.getElementById('confirmPassword').value = '';
+    const loginUsername = document.getElementById('loginUsername');
+    const loginPassword = document.getElementById('loginPassword');
+    const registerUsername = document.getElementById('registerUsername');
+    const registerEmail = document.getElementById('registerEmail');
+    const registerPassword = document.getElementById('registerPassword');
+    const confirmPassword = document.getElementById('confirmPassword');
+    
+    if (loginUsername) loginUsername.value = '';
+    if (loginPassword) loginPassword.value = '';
+    if (registerUsername) registerUsername.value = '';
+    if (registerEmail) registerEmail.value = '';
+    if (registerPassword) registerPassword.value = '';
+    if (confirmPassword) confirmPassword.value = '';
     
     // Сбрасываем ошибки
     const loginError = document.getElementById('loginError');
@@ -1833,6 +2114,63 @@ style.textContent = `
         transform: translateY(-2px);
     }
     
+    /* Стили для мобильной навигации */
+    .mobile-nav {
+        display: none;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: white;
+        border-top: 1px solid rgba(0, 180, 216, 0.1);
+        z-index: 2000;
+        padding: 10px;
+        justify-content: space-around;
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .mobile-nav-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: none;
+        border: none;
+        color: #03045e;
+        opacity: 0.6;
+        padding: 8px 12px;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+        font-size: 0.7rem;
+        gap: 4px;
+        cursor: pointer;
+    }
+    
+    .mobile-nav-btn.active {
+        opacity: 1;
+        background: rgba(0, 180, 216, 0.1);
+        color: #00b4d8;
+    }
+    
+    .mobile-nav-btn i {
+        font-size: 1.2rem;
+    }
+    
+    /* Стили для сайдбара на мобильных */
+    @media (max-width: 768px) {
+        .sidebar {
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+        }
+        
+        .sidebar.active {
+            transform: translateX(0);
+        }
+        
+        .mobile-nav {
+            display: flex;
+        }
+    }
+    
     @media (max-width: 768px) {
         .modal-actions {
             flex-direction: column;
@@ -1879,173 +2217,5 @@ function testButtons() {
             disabled: registerBtn?.disabled,
             onclick: !!registerBtn?.onclick
         }
-    });
-    
-    // Принудительно добавляем обработчики если нужно
-    if (loginBtn && !loginBtn.onclick) {
-        loginBtn.onclick = handleLogin;
-        console.log('✅ Обработчик входа принудительно установлен');
-    }
-    
-    if (registerBtn && !registerBtn.onclick) {
-        registerBtn.onclick = handleRegister;
-        console.log('✅ Обработчик регистрации принудительно установлен');
-    }
-}
-
-// Запускаем тест после загрузки
-setTimeout(testButtons, 1000);
-// Добавьте эти функции в раздел setupEventListeners
-function setupMobileEvents() {
-    const mobileChatsBtn = document.getElementById('mobileChatsBtn');
-    const mobileContactsBtn = document.getElementById('mobileContactsBtn');
-    const mobileProfileBtn = document.getElementById('mobileProfileBtn');
-    const sidebar = document.querySelector('.sidebar');
-    
-    if (mobileChatsBtn) {
-        mobileChatsBtn.addEventListener('click', toggleSidebar);
-    }
-    
-    if (mobileContactsBtn) {
-        mobileContactsBtn.addEventListener('click', function() {
-            document.getElementById('searchUsers').focus();
-            toggleSidebar();
-        });
-    }
-    
-    if (mobileProfileBtn) {
-        mobileProfileBtn.addEventListener('click', function() {
-            openProfileModal();
-            toggleSidebar();
-        });
-    }
-    
-    // Закрытие сайдбара при клике на чат на мобильных устройствах
-    const chatItems = document.querySelectorAll('.chat-item');
-    chatItems.forEach(item => {
-        item.addEventListener('click', function() {
-            if (window.innerWidth <= 768) {
-                toggleSidebar();
-            }
-        });
-    });
-    
-    // Обработка изменения ориентации
-    window.addEventListener('orientationchange', function() {
-        setTimeout(adjustLayout, 300);
-    });
-    
-    // Обработка изменения размера окна
-    window.addEventListener('resize', debounce(adjustLayout, 250));
-}
-
-function toggleSidebar() {
-    const sidebar = document.querySelector('.sidebar');
-    const isMobile = window.innerWidth <= 768;
-    
-    if (isMobile) {
-        sidebar.classList.toggle('active');
-        
-        // Добавляем/убираем оверлей
-        if (sidebar.classList.contains('active')) {
-            createOverlay();
-        } else {
-            removeOverlay();
-        }
-    }
-}
-
-function createOverlay() {
-    const overlay = document.createElement('div');
-    overlay.className = 'sidebar-overlay';
-    overlay.style.cssText = `
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(0,0,0,0.5);
-        z-index: 999;
-        backdrop-filter: blur(2px);
-    `;
-    overlay.addEventListener('click', toggleSidebar);
-    document.body.appendChild(overlay);
-}
-
-function removeOverlay() {
-    const overlay = document.querySelector('.sidebar-overlay');
-    if (overlay) {
-        overlay.remove();
-    }
-}
-
-function adjustLayout() {
-    const isMobile = window.innerWidth <= 768;
-    const sidebar = document.querySelector('.sidebar');
-    const mobileNav = document.querySelector('.mobile-nav');
-    
-    if (isMobile) {
-        // Мобильный режим
-        if (mobileNav) mobileNav.style.display = 'flex';
-        sidebar.classList.remove('active');
-        removeOverlay();
-    } else {
-        // Десктопный режим
-        if (mobileNav) mobileNav.style.display = 'none';
-        sidebar.style.transform = 'none';
-        removeOverlay();
-    }
-    
-    // Пересчитываем высоту текстового поля
-    autoResizeTextarea(document.getElementById('messageInput'));
-}
-
-function autoResizeTextarea(textarea) {
-    if (!textarea) return;
-    
-    textarea.style.height = 'auto';
-    textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
-}
-
-// Вспомогательная функция для debounce
-function debounce(func, wait) {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-    };
-}
-
-// Обновите функцию setupEventListeners - добавьте вызов в конец:
-function setupEventListeners() {
-    // ... существующий код ...
-    
-    // Добавьте этот вызов в конец функции
-    setupMobileEvents();
-    
-    // Вызов первоначальной настройки layout
-    setTimeout(adjustLayout, 100);
-}
-
-// Обновите функцию sendMessage для мобильных устройств
-function sendMessage() {
-    // ... существующий код ...
-    
-    // На мобильных устройствах скрываем клавиатуру после отправки
-    if (window.innerWidth <= 768) {
-        const messageInput = document.getElementById('messageInput');
-        messageInput.blur();
-    }
-}
-
-// Добавьте обработчик для авто-ресайза текстового поля
-const messageInput = document.getElementById('messageInput');
-if (messageInput) {
-    messageInput.addEventListener('input', function() {
-        autoResizeTextarea(this);
     });
 }

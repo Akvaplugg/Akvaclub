@@ -7,31 +7,16 @@
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <!-- Добавьте этот meta-тег если его нет -->
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-
-<!-- Добавьте иконку для мобильных устройств -->
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-<link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="#00b4d8">
-
-<!-- Добавьте мобильную панель навигации -->
-<div class="mobile-nav" style="display: none;">
-    <button class="mobile-nav-btn" id="mobileChatsBtn">
-        <i class="fas fa-comments"></i>
-        <span>Чаты</span>
-    </button>
-    <button class="mobile-nav-btn" id="mobileContactsBtn">
-        <i class="fas fa-users"></i>
-        <span>Контакты</span>
-    </button>
-    <button class="mobile-nav-btn" id="mobileProfileBtn">
-        <i class="fas fa-user"></i>
-        <span>Профиль</span>
-    </button>
-</div>
+    
+    <!-- Мета-теги для мобильных устройств -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#00b4d8">
+    
+    <!-- Иконки -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
 </head>
 <body class="aqua-theme">
     <!-- Анимированный фон -->
@@ -129,85 +114,7 @@
                         </button>
                     </div>
                 </div>
-<div id="createGroupModal" class="modal">
-    <div class="modal-content medium">
-        <div class="modal-header">
-            <h3><i class="fas fa-users"></i> Создание группы</h3>
-            <button class="close-btn" id="closeCreateGroupModal">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-        <div class="modal-body">
-            <div class="form-group">
-                <label>Название группы</label>
-                <input type="text" id="groupName" class="form-input" placeholder="Введите название группы...">
-            </div>
-            
-            <div class="form-group">
-                <label>Участники</label>
-                <div class="search-group">
-                    <input type="text" id="groupUserSearch" class="form-input" placeholder="Поиск пользователей...">
-                </div>
-                <div class="users-list" id="groupUsersList" style="max-height: 200px; overflow-y: auto; margin-top: 10px;">
-                    <!-- Список пользователей будет здесь -->
-                </div>
-            </div>
-            
-            <div class="selected-users" id="selectedUsers">
-                <h4>Выбранные участники:</h4>
-                <div class="selected-users-list" id="selectedUsersList">
-                    <!-- Выбранные пользователи будут здесь -->
-                </div>
-            </div>
-            
-            <div class="modal-actions">
-                <button id="createGroupBtn" class="btn-primary">Создать группу</button>
-                <button class="btn-secondary" id="cancelCreateGroup">Отмена</button>
-            </div>
-        </div>
-    </div>
-</div>
 
-<!-- Модальное окно управления группой -->
-<div id="groupSettingsModal" class="modal">
-    <div class="modal-content medium">
-        <div class="modal-header">
-            <h3><i class="fas fa-cog"></i> Настройки группы</h3>
-            <button class="close-btn" id="closeGroupSettingsModal">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-        <div class="modal-body">
-            <div class="form-group">
-                <label>Название группы</label>
-                <input type="text" id="editGroupName" class="form-input">
-            </div>
-            
-            <div class="form-group">
-                <label>Участники</label>
-                <div class="group-members-list" id="groupMembersList">
-                    <!-- Участники группы будут здесь -->
-                </div>
-            </div>
-            
-            <div class="form-group">
-                <label>Добавить участников</label>
-                <div class="search-group">
-                    <input type="text" id="addUserSearch" class="form-input" placeholder="Поиск пользователей...">
-                </div>
-                <div class="users-list" id="addUsersList" style="max-height: 150px; overflow-y: auto; margin-top: 10px;">
-                    <!-- Список пользователей для добавления -->
-                </div>
-            </div>
-            
-            <div class="modal-actions">
-                <button id="saveGroupSettingsBtn" class="btn-primary">Сохранить изменения</button>
-                <button id="leaveGroupBtn" class="btn-secondary">Покинуть группу</button>
-                <button id="deleteGroupBtn" class="btn-danger" style="background: #ff4444; color: white;">Удалить группу</button>
-            </div>
-        </div>
-    </div>
-</div>
                 <!-- Поиск -->
                 <div class="search-section">
                     <div class="input-group search-group">
@@ -274,6 +181,87 @@
         </div>
     </div>
 
+    <!-- Модальное окно создания группы -->
+    <div id="createGroupModal" class="modal">
+        <div class="modal-content medium">
+            <div class="modal-header">
+                <h3><i class="fas fa-users"></i> Создание группы</h3>
+                <button class="close-btn" id="closeCreateGroupModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Название группы</label>
+                    <input type="text" id="groupName" class="form-input" placeholder="Введите название группы...">
+                </div>
+                
+                <div class="form-group">
+                    <label>Участники</label>
+                    <div class="search-group">
+                        <input type="text" id="groupUserSearch" class="form-input" placeholder="Поиск пользователей...">
+                    </div>
+                    <div class="users-list" id="groupUsersList" style="max-height: 200px; overflow-y: auto; margin-top: 10px;">
+                        <!-- Список пользователей будет здесь -->
+                    </div>
+                </div>
+                
+                <div class="selected-users" id="selectedUsers">
+                    <h4>Выбранные участники:</h4>
+                    <div class="selected-users-list" id="selectedUsersList">
+                        <!-- Выбранные пользователи будут здесь -->
+                    </div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button id="createGroupBtn" class="btn-primary">Создать группу</button>
+                    <button class="btn-secondary" id="cancelCreateGroup">Отмена</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно управления группой -->
+    <div id="groupSettingsModal" class="modal">
+        <div class="modal-content medium">
+            <div class="modal-header">
+                <h3><i class="fas fa-cog"></i> Настройки группы</h3>
+                <button class="close-btn" id="closeGroupSettingsModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Название группы</label>
+                    <input type="text" id="editGroupName" class="form-input">
+                </div>
+                
+                <div class="form-group">
+                    <label>Участники</label>
+                    <div class="group-members-list" id="groupMembersList">
+                        <!-- Участники группы будут здесь -->
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Добавить участников</label>
+                    <div class="search-group">
+                        <input type="text" id="addUserSearch" class="form-input" placeholder="Поиск пользователей...">
+                    </div>
+                    <div class="users-list" id="addUsersList" style="max-height: 150px; overflow-y: auto; margin-top: 10px;">
+                        <!-- Список пользователей для добавления -->
+                    </div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button id="saveGroupSettingsBtn" class="btn-primary">Сохранить изменения</button>
+                    <button id="leaveGroupBtn" class="btn-secondary">Покинуть группу</button>
+                    <button id="deleteGroupBtn" class="btn-danger">Удалить группу</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Модальное окно настроек профиля -->
     <div id="profileModal" class="modal">
         <div class="modal-content medium">
@@ -321,6 +309,22 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Мобильная панель навигации -->
+    <div class="mobile-nav" style="display: none;">
+        <button class="mobile-nav-btn" id="mobileChatsBtn">
+            <i class="fas fa-comments"></i>
+            <span>Чаты</span>
+        </button>
+        <button class="mobile-nav-btn" id="mobileContactsBtn">
+            <i class="fas fa-users"></i>
+            <span>Контакты</span>
+        </button>
+        <button class="mobile-nav-btn" id="mobileProfileBtn">
+            <i class="fas fa-user"></i>
+            <span>Профиль</span>
+        </button>
     </div>
 
     <script src="script.js"></script>
